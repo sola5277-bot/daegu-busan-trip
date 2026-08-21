@@ -1,0 +1,1516 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Plus, Trash2, ExternalLink, Calendar, CheckSquare, 
+  Square, Compass, MoveUp, MoveDown, Navigation, Sparkles, 
+  Sun, Waves, Luggage, RefreshCw, CloudSun, Wind, Droplets,
+  CreditCard, Download, Upload, FileJson
+} from 'lucide-react';
+
+// 熱門預設景點資料 (純文字)
+const PRESET_SPOTS = [
+  {
+    id: 'b1',
+    city: '釜山',
+    name: '海雲台藍線公園 (膠囊列車)',
+    searchName: '해운대 블루라인파크',
+    category: '海洋風光',
+    lat: 35.1601,
+    lng: 129.1765,
+    desc: '搭乘彩色膠囊列車沿蔚藍海岸前行，享受釜山最具代表性的海景。'
+  },
+  {
+    id: 'b2',
+    city: '釜山',
+    name: '甘川洞文化村',
+    searchName: '감천문화마을',
+    category: '人文藝術',
+    lat: 35.0975,
+    lng: 129.0106,
+    desc: '繽紛彩色小屋如山城般階梯排列，尋找小王子與狐狸俯瞰港灣的經典視角。'
+  },
+  {
+    id: 'b3',
+    city: '釜山',
+    name: '廣安里海水浴場',
+    searchName: '광안리해수욕장',
+    category: '海洋風光',
+    lat: 35.1532,
+    lng: 129.1189,
+    desc: '細白沙灘與雄偉的廣安大橋交織，夜晚點燈後更是無敵浪漫夜景。'
+  },
+  {
+    id: 'b4',
+    city: '釜山',
+    name: '海東龍宮寺',
+    searchName: '해동용궁사',
+    category: '歷史自然',
+    lat: 35.1883,
+    lng: 129.2233,
+    desc: '韓國唯一建在海邊崖壁上的佛寺，聆聽濤聲與壯麗海景相伴。'
+  },
+  {
+    id: 'd1',
+    city: '大邱',
+    name: '八公山纜車',
+    searchName: '팔공산케이블카',
+    category: '自然山林',
+    lat: 35.9922,
+    lng: 128.6975,
+    desc: '乘坐纜車直達八公山頂，將山嵐綠意盡收眼底，四季皆有壯麗景色。'
+  },
+  {
+    id: 'd2',
+    city: '大邱',
+    name: 'E-World / 83塔',
+    searchName: '이월드',
+    category: '主題樂園',
+    lat: 35.8532,
+    lng: 128.5638,
+    desc: '大邱著名地標 83 塔與歐風樂園，戶外綠意盎然，夜間璀璨燈飾夢幻迷人。'
+  },
+  {
+    id: 'd3',
+    city: '大邱',
+    name: '金光石再起之路 (壁畫街)',
+    searchName: '김광석다시그리기길',
+    category: '人文藝術',
+    lat: 35.8601,
+    lng: 128.6072,
+    desc: '充滿吉他音樂氣息與精緻壁畫的文青巷弄，街道兩旁林立質感咖啡廳。'
+  },
+  {
+    id: 'd4',
+    city: '大邱',
+    name: '西門市場 (夜市)',
+    searchName: '서문시장',
+    category: '美食購物',
+    lat: 35.8691,
+    lng: 128.5816,
+    desc: '大邱最大型的傳統市場，夜晚變身美食夜市，品嚐燉排骨與在地小吃。'
+  }
+];
+
+// 天氣資訊模擬資料
+const WEATHER_DATA = {
+  daegu: {
+    city: '大邱 Daegu',
+    temp: '24°C',
+    feel: '25°C',
+    condition: '晴時多雲',
+    humidity: '55%',
+    wind: '微風 1.8 m/s',
+    uv: '中等',
+    icon: CloudSun,
+    advice: '盆地氣候溫差較大，建議攜帶薄外套與防曬用品。'
+  },
+  busan: {
+    city: '釜山 Busan',
+    temp: '22°C',
+    feel: '21°C',
+    condition: '海洋晴朗',
+    humidity: '68%',
+    wind: '海風 4.2 m/s',
+    uv: '偏高',
+    icon: Sun,
+    advice: '海邊風大體感略涼，造訪海岸線膠囊列車記得防風！'
+  }
+};
+
+// 預設行程
+const INITIAL_DAYS = [
+  {
+    id: 1,
+    title: 'Day 1 - 大邱山林與人文探索',
+    spots: [
+      { ...PRESET_SPOTS[4], time: '10:00', note: '搭纜車上八公山山頂，建議買往返票' },
+      { ...PRESET_SPOTS[6], time: '14:30', note: '漫步音樂壁畫街，尋找特色咖啡廳喝下午茶' },
+      { ...PRESET_SPOTS[7], time: '18:00', note: '品嚐傳統燉排骨與刀削麵' }
+    ]
+  },
+  {
+    id: 2,
+    title: 'Day 2 - 跨城前往釜山海洋之旅',
+    spots: [
+      { ...PRESET_SPOTS[5], time: '09:30', note: '搭乘 KTX 從大邱前往釜山站' },
+      { ...PRESET_SPOTS[0], time: '14:00', note: '務必提前15分鐘到達月台搭乘膠囊列車' },
+      { ...PRESET_SPOTS[2], time: '17:30', note: '欣賞廣安大橋夜景，預約海景餐廳' }
+    ]
+  },
+  {
+    id: 3,
+    title: 'Day 3 - 釜山港灣與藝術山城',
+    spots: [
+      { ...PRESET_SPOTS[1], time: '10:30', note: '尋找小王子與狐狸壁畫，穿舒適球鞋' },
+      { ...PRESET_SPOTS[3], time: '15:00', note: '參觀絕壁寺廟，準備少量零錢參拜' }
+    ]
+  }
+];
+
+// 預設行李清單
+const INITIAL_PACKING_LIST = [
+  { id: '1', category: '必備證件與財物', name: '護照 (確認效期6個月以上)', checked: true },
+  { id: '2', category: '必備證件與財物', name: '韓國電子簽 (K-ETA) / Q-Code 填寫', checked: true },
+  { id: '3', category: '必備證件與財物', name: '韓元現金 & 海外高回饋信用卡', checked: false },
+  { id: '4', category: '必備證件與財物', name: 'T-money / WOWPASS 交通卡', checked: false },
+  { id: '5', category: '3C 與電子用品', name: '韓國轉接頭 (雙圓孔 4.8mm)', checked: false },
+  { id: '6', category: '3C 與電子用品', name: '行動電源 & 充電線材', checked: false },
+  { id: '7', category: '3C 與電子用品', name: '韓國網卡 / eSIM 啟用確認', checked: false },
+  { id: '8', category: '衣物與個人穿搭', name: '洋蔥式穿搭保暖外套 / 防風衣', checked: false },
+  { id: '9', category: '衣物與個人穿搭', name: '舒適好走耐走鞋', checked: false },
+  { id: '10', category: '藥品與保養清潔', name: '個人常備藥 (腸胃藥、感冒藥、止痛藥)', checked: false },
+  { id: '11', category: '藥品與保養清潔', name: '保濕保養品 & 防曬乳', checked: false },
+  { id: '12', category: '隨身雜物', name: '折疊雨傘 / 遮陽傘', checked: false }
+];
+
+// 預設記帳明細
+const INITIAL_EXPENSES = [
+  { id: 'e1', title: '西門市場燉排骨', category: '食', categoryEmoji: '🍜', krw: 32000, note: '雙人份套餐加點白飯' },
+  { id: 'e2', title: '藍線公園膠囊列車雙人票', category: '交通', categoryEmoji: '🚌', krw: 35000, note: '尾浦至青沙浦單程' }
+];
+
+export default function App() {
+  const [activeMainTab, setActiveMainTab] = useState('itinerary');
+  const [activeWeatherCity, setActiveWeatherCity] = useState('busan');
+
+  // 本機持久化 State
+  const [days, setDays] = useState(() => {
+    const saved = localStorage.getItem('trip_days');
+    return saved ? JSON.parse(saved) : INITIAL_DAYS;
+  });
+
+  const [packingItems, setPackingItems] = useState(() => {
+    const saved = localStorage.getItem('trip_packing');
+    return saved ? JSON.parse(saved) : INITIAL_PACKING_LIST;
+  });
+
+  const [expenses, setExpenses] = useState(() => {
+    const saved = localStorage.getItem('trip_expenses');
+    return saved ? JSON.parse(saved) : INITIAL_EXPENSES;
+  });
+
+  const [selectedDayId, setSelectedDayId] = useState(1);
+  const [newPackItem, setNewPackItem] = useState('');
+  const [newPackCategory, setNewPackCategory] = useState('隨身雜物');
+
+  // 匯率設定 (基準: 1 TWD & 1 HKD 換多少 KRW)
+  const [rateTwdToKrw, setRateTwdToKrw] = useState(41.5);
+  const [rateHkdToKrw, setRateHkdToKrw] = useState(172.0);
+
+  // 記帳輸入欄位
+  const [newExpense, setNewExpense] = useState({
+    title: '',
+    category: '食',
+    categoryEmoji: '🍜',
+    inputCurrency: 'KRW',
+    inputAmount: '',
+    note: ''
+  });
+
+  // 自訂記帳類別
+  const [categories, setCategories] = useState([
+    { name: '食', emoji: '🍜' },
+    { name: '藥', emoji: '💊' },
+    { name: '美妝', emoji: '💄' },
+    { name: '交通', emoji: '🚌' },
+    { name: '衣', emoji: '👔' }
+  ]);
+  const [customCatName, setCustomCatName] = useState('');
+  const [customCatEmoji, setCustomCatEmoji] = useState('🛍️');
+  const [isAddingCat, setIsAddingCat] = useState(false);
+
+  // 新增景點 Modal
+  const [isAddSpotModalOpen, setIsAddSpotModalOpen] = useState(false);
+  const [customSpot, setCustomSpot] = useState({
+    name: '',
+    city: '釜山',
+    time: '12:00',
+    category: '海洋風光',
+    note: ''
+  });
+
+  // 匯入檔案參照
+  const fileInputRef = useRef(null);
+  const mapContainerRef = useRef(null);
+  const mapInstanceRef = useRef(null);
+
+  // 自動寫入 LocalStorage
+  useEffect(() => {
+    localStorage.setItem('trip_days', JSON.stringify(days));
+  }, [days]);
+
+  useEffect(() => {
+    localStorage.setItem('trip_packing', JSON.stringify(packingItems));
+  }, [packingItems]);
+
+  useEffect(() => {
+    localStorage.setItem('trip_expenses', JSON.stringify(expenses));
+  }, [expenses]);
+
+  const getNaverMapUrl = (query) => {
+    return `https://map.naver.com/v5/search/${encodeURIComponent(query)}`;
+  };
+
+  const currentDay = days.find((d) => d.id === selectedDayId) || days[0];
+  const weather = WEATHER_DATA[activeWeatherCity];
+
+  // ==================== 備份匯出與匯入功能 ====================
+  const handleExportBackup = () => {
+    const backupData = {
+      appName: '大邱 X 釜山 雙人遊',
+      version: '1.0',
+      exportDate: new Date().toISOString(),
+      exportDateFormatted: new Date().toLocaleString(),
+      days,
+      packingItems,
+      expenses,
+      categories
+    };
+
+    const dataBlob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+    const blobUrl = URL.createObjectURL(dataBlob);
+    const downloadAnchor = document.createElement('a');
+    const todayStr = new Date().toISOString().slice(0, 10);
+    
+    downloadAnchor.href = blobUrl;
+    downloadAnchor.download = `daegu_busan_trip_backup_${todayStr}.json`;
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    URL.revokeObjectURL(blobUrl);
+  };
+
+  const handleImportBackup = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const fileReader = new FileReader();
+    fileReader.onload = (e) => {
+      try {
+        const content = e.target?.result;
+        if (typeof content !== 'string') return;
+        const parsed = JSON.parse(content);
+
+        if (!parsed || (!parsed.days && !parsed.packingItems && !parsed.expenses)) {
+          alert('匯入失敗：此檔案不是有效的行程備份檔！');
+          return;
+        }
+
+        const confirmMsg = `確定要匯入「${parsed.exportDateFormatted || '備份檔案'}」嗎？\n這將會覆蓋目前的行程、行李與記帳資料！`;
+        if (window.confirm(confirmMsg)) {
+          if (Array.isArray(parsed.days)) setDays(parsed.days);
+          if (Array.isArray(parsed.packingItems)) setPackingItems(parsed.packingItems);
+          if (Array.isArray(parsed.expenses)) setExpenses(parsed.expenses);
+          if (Array.isArray(parsed.categories)) setCategories(parsed.categories);
+          if (parsed.days && parsed.days.length > 0) setSelectedDayId(parsed.days[0].id);
+
+          alert('🎉 備份資料已成功匯入！');
+        }
+      } catch (err) {
+        alert('匯入失敗：JSON 格式解析錯誤，請確認檔案是否損毀。');
+      }
+    };
+    fileReader.readAsText(file, 'UTF-8');
+    event.target.value = ''; // 重置 input 讓同檔可重複選取
+  };
+
+  // ==================== 行程邏輯 ====================
+  const handleAddDay = () => {
+    const nextId = days.length > 0 ? Math.max(...days.map((d) => d.id)) + 1 : 1;
+    const newDay = {
+      id: nextId,
+      title: `Day ${nextId} - 新新增的探索行程`,
+      spots: []
+    };
+    setDays([...days, newDay]);
+    setSelectedDayId(nextId);
+  };
+
+  const handleRemoveDay = (dayId, e) => {
+    e.stopPropagation();
+    if (days.length <= 1) {
+      alert('最少需要保留一天行程喔！');
+      return;
+    }
+    const updatedDays = days.filter((d) => d.id !== dayId);
+    setDays(updatedDays);
+    if (selectedDayId === dayId) {
+      setSelectedDayId(updatedDays[0].id);
+    }
+  };
+
+  const handleRemoveSpot = (spotIndex) => {
+    const updatedDays = days.map((d) => {
+      if (d.id === selectedDayId) {
+        const newSpots = [...d.spots];
+        newSpots.splice(spotIndex, 1);
+        return { ...d, spots: newSpots };
+      }
+      return d;
+    });
+    setDays(updatedDays);
+  };
+
+  const handleMoveSpot = (index, direction) => {
+    const targetDay = days.find((d) => d.id === selectedDayId);
+    if (!targetDay) return;
+
+    const newSpots = [...targetDay.spots];
+    const targetIndex = index + direction;
+
+    if (targetIndex < 0 || targetIndex >= newSpots.length) return;
+
+    const temp = newSpots[index];
+    newSpots[index] = newSpots[targetIndex];
+    newSpots[targetIndex] = temp;
+
+    setDays(
+      days.map((d) => (d.id === selectedDayId ? { ...d, spots: newSpots } : d))
+    );
+  };
+
+  const handleAddPresetSpot = (preset) => {
+    const spotToAdd = {
+      ...preset,
+      time: '12:00',
+      note: preset.desc || ''
+    };
+
+    setDays(
+      days.map((d) => {
+        if (d.id === selectedDayId) {
+          return { ...d, spots: [...d.spots, spotToAdd] };
+        }
+        return d;
+      })
+    );
+    setIsAddSpotModalOpen(false);
+  };
+
+  const handleAddCustomSpotSubmit = (e) => {
+    e.preventDefault();
+    if (!customSpot.name.trim()) return;
+
+    const newSpotItem = {
+      id: `custom_${Date.now()}`,
+      city: customSpot.city,
+      name: customSpot.name,
+      searchName: customSpot.name,
+      category: customSpot.category || '景點',
+      time: customSpot.time || '12:00',
+      desc: customSpot.note,
+      note: customSpot.note
+    };
+
+    setDays(
+      days.map((d) => {
+        if (d.id === selectedDayId) {
+          return { ...d, spots: [...d.spots, newSpotItem] };
+        }
+        return d;
+      })
+    );
+
+    setCustomSpot({
+      name: '',
+      city: '釜山',
+      time: '12:00',
+      category: '海洋風光',
+      note: ''
+    });
+    setIsAddSpotModalOpen(false);
+  };
+
+  // ==================== 記帳邏輯 ====================
+  const handleAddExpense = (e) => {
+    e.preventDefault();
+    const rawVal = parseFloat(newExpense.inputAmount);
+    if (!newExpense.title.trim() || isNaN(rawVal) || rawVal <= 0) return;
+
+    let krwAmount = rawVal;
+    if (newExpense.inputCurrency === 'TWD') {
+      krwAmount = Math.round(rawVal * rateTwdToKrw);
+    } else if (newExpense.inputCurrency === 'HKD') {
+      krwAmount = Math.round(rawVal * rateHkdToKrw);
+    }
+
+    const item = {
+      id: `exp_${Date.now()}`,
+      title: newExpense.title.trim(),
+      category: newExpense.category,
+      categoryEmoji: newExpense.categoryEmoji,
+      krw: krwAmount,
+      note: newExpense.note.trim()
+    };
+
+    setExpenses([item, ...expenses]);
+    setNewExpense({ ...newExpense, title: '', inputAmount: '', note: '' });
+  };
+
+  const handleDeleteExpense = (id) => {
+    setExpenses(expenses.filter((e) => e.id !== id));
+  };
+
+  const handleAddCustomCategory = (e) => {
+    e.preventDefault();
+    if (!customCatName.trim()) return;
+    const exists = categories.some((c) => c.name === customCatName.trim());
+    if (exists) {
+      alert('已存在相同名稱的分類');
+      return;
+    }
+    const newCat = { name: customCatName.trim(), emoji: customCatEmoji.trim() || '🏷️' };
+    setCategories([...categories, newCat]);
+    setNewExpense({ ...newExpense, category: newCat.name, categoryEmoji: newCat.emoji });
+    setCustomCatName('');
+    setIsAddingCat(false);
+  };
+
+  // ==================== 行李邏輯 ====================
+  const togglePackingCheck = (id) => {
+    setPackingItems(
+      packingItems.map((item) =>
+        item.id === id ? { ...item, checked: !item.checked } : item
+      )
+    );
+  };
+
+  const handleAddPackItem = (e) => {
+    e.preventDefault();
+    if (!newPackItem.trim()) return;
+    const newItem = {
+      id: `pack_${Date.now()}`,
+      category: newPackCategory,
+      name: newPackItem.trim(),
+      checked: false
+    };
+    setPackingItems([...packingItems, newItem]);
+    setNewPackItem('');
+  };
+
+  const handleDeletePackItem = (id) => {
+    setPackingItems(packingItems.filter((i) => i.id !== id));
+  };
+
+  // ==================== 地圖初始化 ====================
+  useEffect(() => {
+    if (activeMainTab !== 'map' || !mapContainerRef.current) return;
+
+    const loadLeaflet = () => {
+      if (!document.getElementById('leaflet-css')) {
+        const link = document.createElement('link');
+        link.id = 'leaflet-css';
+        link.rel = 'stylesheet';
+        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(link);
+      }
+
+      if (!window.L) {
+        const script = document.createElement('script');
+        script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+        script.onload = () => initMap();
+        document.body.appendChild(script);
+      } else {
+        initMap();
+      }
+    };
+
+    const initMap = () => {
+      if (!mapContainerRef.current || mapInstanceRef.current) return;
+
+      const map = window.L.map(mapContainerRef.current).setView([35.52, 128.85], 9);
+      mapInstanceRef.current = map;
+
+      window.L.tileLayer(
+        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 19
+        }
+      ).addTo(map);
+
+      PRESET_SPOTS.forEach((spot) => {
+        if (!spot.lat || !spot.lng) return;
+
+        const isBusan = spot.city === '釜山';
+        const badgeColor = isBusan ? '#38bdf8' : '#60a5fa';
+
+        const customIcon = window.L.divIcon({
+          className: 'custom-map-pin',
+          html: `
+            <div style="
+              background-color: ${badgeColor};
+              color: white;
+              padding: 5px 10px;
+              border-radius: 20px;
+              font-size: 12px;
+              font-weight: bold;
+              white-space: nowrap;
+              box-shadow: 0 2px 8px rgba(56, 189, 248, 0.35);
+              border: 2px solid white;
+              display: flex;
+              align-items: center;
+              gap: 4px;
+            ">
+              <span>${spot.city} • ${spot.name}</span>
+            </div>
+          `,
+          iconSize: [120, 30],
+          iconAnchor: [60, 15]
+        });
+
+        const popupContent = `
+          <div style="width: 200px; font-family: sans-serif; padding: 4px;">
+            <div style="font-size:11px; font-weight:bold; color:#0284c7; margin-bottom:2px;">
+              ${spot.city} • ${spot.category}
+            </div>
+            <div style="font-weight:bold; font-size:14px; margin-bottom:6px; color:#1e293b;">
+              ${spot.name}
+            </div>
+            <p style="font-size:12px; color:#64748b; margin-bottom:12px; line-height:1.4;">${spot.desc}</p>
+            <a href="${getNaverMapUrl(spot.searchName)}" target="_blank" style="
+              display: block;
+              text-align: center;
+              background-color: #03C75A;
+              color: white;
+              padding: 6px 0;
+              border-radius: 8px;
+              text-decoration: none;
+              font-weight: bold;
+              font-size: 12px;
+            ">
+              📍 開啟 Naver Map 導航
+            </a>
+          </div>
+        `;
+
+        window.L.marker([spot.lat, spot.lng], { icon: customIcon })
+          .addTo(map)
+          .bindPopup(popupContent);
+      });
+    };
+
+    loadLeaflet();
+
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+    };
+  }, [activeMainTab]);
+
+  return (
+    <div className="min-h-screen bg-sky-50/30 text-slate-700 flex flex-col font-sans">
+      {/* 隱藏的檔案上傳 Input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleImportBackup}
+        accept=".json,application/json"
+        className="hidden"
+      />
+
+      {/* 頂部 Header */}
+      <header className="relative bg-gradient-to-r from-sky-300 via-sky-200 to-blue-200 text-slate-800 shadow-sm border-b border-sky-100 overflow-hidden">
+        <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8 relative z-10">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            
+            {/* 標題與備份控制按鈕 */}
+            <div className="flex-1">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <span className="px-3 py-0.5 bg-white/70 backdrop-blur rounded-full text-xs font-semibold border border-sky-200/60 text-sky-800">
+                  純文字版極簡行程
+                </span>
+                
+                {/* 匯出備份按鈕 */}
+                <button
+                  onClick={handleExportBackup}
+                  className="px-2.5 py-0.5 bg-white/80 hover:bg-white text-sky-800 rounded-full text-xs font-semibold border border-sky-200/80 transition-all flex items-center gap-1 shadow-sm active:scale-95"
+                  title="將行程與記帳匯出成 JSON 檔案"
+                >
+                  <Download className="w-3 h-3" /> 匯出備份
+                </button>
+
+                {/* 匯入備份按鈕 */}
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-2.5 py-0.5 bg-white/80 hover:bg-white text-sky-800 rounded-full text-xs font-semibold border border-sky-200/80 transition-all flex items-center gap-1 shadow-sm active:scale-95"
+                  title="匯入先前備份的 JSON 檔案"
+                >
+                  <Upload className="w-3 h-3" /> 匯入備份
+                </button>
+              </div>
+
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+                大邱 X 釜山 雙人遊
+              </h1>
+              <p className="text-slate-600 text-sm sm:text-base mt-1.5 max-w-xl font-medium">
+                清爽淡藍風格行程規劃，支援地點備註、即時記帳換算與 JSON 備份功能。
+              </p>
+            </div>
+
+            {/* 右側：即時天氣卡片 */}
+            <div className="bg-white/80 backdrop-blur border border-sky-200/70 rounded-2xl p-3.5 sm:p-4 min-w-[280px] lg:max-w-xs shadow-sm">
+              <div className="flex items-center justify-between mb-2 pb-2 border-b border-sky-100">
+                <div className="flex items-center gap-1 bg-sky-100/60 p-0.5 rounded-lg">
+                  <button
+                    onClick={() => setActiveWeatherCity('busan')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition ${
+                      activeWeatherCity === 'busan'
+                        ? 'bg-sky-400 text-white shadow-sm'
+                        : 'text-sky-800 hover:text-sky-900'
+                    }`}
+                  >
+                    釜山
+                  </button>
+                  <button
+                    onClick={() => setActiveWeatherCity('daegu')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition ${
+                      activeWeatherCity === 'daegu'
+                        ? 'bg-sky-400 text-white shadow-sm'
+                        : 'text-sky-800 hover:text-sky-900'
+                    }`}
+                  >
+                    大邱
+                  </button>
+                </div>
+
+                <span className="text-[10px] text-sky-700 font-medium">
+                  即時天氣
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-2xl font-black text-slate-800 leading-none flex items-baseline gap-1">
+                    {weather.temp}
+                    <span className="text-xs font-normal text-slate-500">
+                      體感 {weather.feel}
+                    </span>
+                  </div>
+                  <div className="text-xs font-medium text-slate-600 mt-1">
+                    {weather.condition} • 濕度 {weather.humidity}
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <span className="inline-block px-2 py-0.5 bg-sky-100 text-sky-800 text-[10px] font-bold rounded">
+                    紫外線 {weather.uv}
+                  </span>
+                  <div className="text-[11px] text-slate-500 mt-1">
+                    {weather.wind}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-2 pt-2 border-t border-sky-100 text-[11px] text-slate-600">
+                💡 {weather.advice}
+              </div>
+            </div>
+
+          </div>
+
+          {/* 頁籤導覽列 */}
+          <div className="mt-6 pt-4 border-t border-sky-200/50 flex justify-between items-center flex-wrap gap-4">
+            <nav className="flex bg-white/70 p-1.5 rounded-2xl border border-sky-200/60 backdrop-blur shadow-sm">
+              <button
+                onClick={() => setActiveMainTab('itinerary')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition-all duration-200 ${
+                  activeMainTab === 'itinerary'
+                    ? 'bg-sky-400 text-white shadow-sm font-bold'
+                    : 'text-slate-600 hover:bg-sky-100/50'
+                }`}
+              >
+                <Calendar className="w-4 h-4" /> 行程規劃
+              </button>
+              <button
+                onClick={() => setActiveMainTab('map')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition-all duration-200 ${
+                  activeMainTab === 'map'
+                    ? 'bg-sky-400 text-white shadow-sm font-bold'
+                    : 'text-slate-600 hover:bg-sky-100/50'
+                }`}
+              >
+                <Compass className="w-4 h-4" /> 景點地圖
+              </button>
+              <button
+                onClick={() => setActiveMainTab('expenses')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition-all duration-200 ${
+                  activeMainTab === 'expenses'
+                    ? 'bg-sky-400 text-white shadow-sm font-bold'
+                    : 'text-slate-600 hover:bg-sky-100/50'
+                }`}
+              >
+                <CreditCard className="w-4 h-4" /> 記帳助手
+              </button>
+              <button
+                onClick={() => setActiveMainTab('packing')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition-all duration-200 ${
+                  activeMainTab === 'packing'
+                    ? 'bg-sky-400 text-white shadow-sm font-bold'
+                    : 'text-slate-600 hover:bg-sky-100/50'
+                }`}
+              >
+                <Luggage className="w-4 h-4" /> 行李清單
+              </button>
+            </nav>
+
+            <div className="text-xs text-sky-800 font-medium hidden sm:block">
+              💾 隨時可點擊左上方按鈕備份／復原行程
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* 主要內容區域 */}
+      <main className="max-w-6xl mx-auto px-4 py-8 flex-1 w-full">
+        
+        {/* ==================== 頁面 1：行程規劃 ==================== */}
+        {activeMainTab === 'itinerary' && (
+          <div className="space-y-6">
+            <div className="bg-white p-3 rounded-2xl shadow-sm border border-sky-100 flex items-center justify-between gap-2 overflow-x-auto">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+                {days.map((day) => {
+                  const isActive = day.id === selectedDayId;
+                  return (
+                    <div
+                      key={day.id}
+                      onClick={() => setSelectedDayId(day.id)}
+                      className={`group cursor-pointer px-4 py-2.5 rounded-xl transition-all duration-200 flex items-center gap-2 whitespace-nowrap select-none ${
+                        isActive
+                          ? 'bg-sky-400 text-white font-semibold shadow-sm'
+                          : 'bg-slate-100/80 hover:bg-sky-50 text-slate-600 hover:text-sky-700'
+                      }`}
+                    >
+                      <span>Day {day.id}</span>
+                      {days.length > 1 && (
+                        <button
+                          onClick={(e) => handleRemoveDay(day.id, e)}
+                          title="刪除此天"
+                          className={`p-1 rounded-full transition-colors ${
+                            isActive
+                              ? 'hover:bg-white/20 text-white'
+                              : 'hover:bg-slate-200 text-slate-400 group-hover:text-rose-500'
+                          }`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <button
+                  onClick={handleAddDay}
+                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-dashed border-sky-200 hover:border-sky-400 text-sky-600 hover:bg-sky-50/60 font-medium text-sm transition-all whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4" /> 增加天數
+                </button>
+              </div>
+            </div>
+
+            {currentDay && (
+              <div className="bg-white/90 backdrop-blur rounded-3xl p-6 shadow-sm border border-sky-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 mb-6 border-b border-sky-100 gap-4">
+                  <div className="flex-1">
+                    <div className="text-xs font-bold text-sky-600 mb-1">
+                      當日行程規劃
+                    </div>
+                    <input
+                      type="text"
+                      value={currentDay.title}
+                      onChange={(e) => {
+                        const newTitle = e.target.value;
+                        setDays(
+                          days.map((d) =>
+                            d.id === selectedDayId ? { ...d, title: newTitle } : d
+                          )
+                        );
+                      }}
+                      className="text-xl sm:text-2xl font-bold text-slate-800 bg-transparent border-b border-transparent hover:border-sky-200 focus:border-sky-400 focus:outline-none w-full py-1 transition-all"
+                      placeholder="設定這天的行程主題..."
+                    />
+                  </div>
+
+                  <button
+                    onClick={() => setIsAddSpotModalOpen(true)}
+                    className="flex items-center justify-center gap-2 px-5 py-3 bg-sky-400 hover:bg-sky-500 text-white font-medium rounded-2xl shadow-sm transition-all active:scale-98 self-start sm:self-auto"
+                  >
+                    <Plus className="w-5 h-5" /> 新增地點行程
+                  </button>
+                </div>
+
+                {currentDay.spots.length === 0 ? (
+                  <div className="text-center py-16 bg-sky-50/30 rounded-2xl border-2 border-dashed border-sky-200/70 my-4">
+                    <h3 className="text-lg font-bold text-slate-700 mb-1">當天還沒有安排地點喔</h3>
+                    <p className="text-sm text-slate-500 mb-5">點擊上方按鈕，加入大邱或釜山的地點吧！</p>
+                    <button
+                      onClick={() => setIsAddSpotModalOpen(true)}
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-sky-400 text-white rounded-xl font-medium text-sm hover:bg-sky-500 transition"
+                    >
+                      <Plus className="w-4 h-4" /> 選擇地點
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {currentDay.spots.map((spot, idx) => {
+                      const isBusan = spot.city === '釜山';
+
+                      return (
+                        <div
+                          key={idx}
+                          className="group bg-white rounded-2xl border border-sky-100 p-5 shadow-sm hover:border-sky-200 transition-all duration-200 flex flex-col md:flex-row gap-5 items-start md:items-center"
+                        >
+                          <div className="flex-1 space-y-3 w-full">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <span
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
+                                  isBusan ? 'bg-sky-100 text-sky-700' : 'bg-blue-100 text-blue-700'
+                                }`}
+                              >
+                                {spot.city}
+                              </span>
+
+                              {spot.category && (
+                                <span className="px-2 py-1 bg-slate-100 text-slate-600 text-xs font-medium rounded-lg">
+                                  {spot.category}
+                                </span>
+                              )}
+
+                              <input
+                                type="text"
+                                value={spot.time || ''}
+                                onChange={(e) => {
+                                  const newTime = e.target.value;
+                                  const updatedSpots = [...currentDay.spots];
+                                  updatedSpots[idx].time = newTime;
+                                  setDays(
+                                    days.map((d) =>
+                                      d.id === selectedDayId
+                                        ? { ...d, spots: updatedSpots }
+                                        : d
+                                    )
+                                  );
+                                }}
+                                className="text-xs font-bold px-2.5 py-1 bg-sky-50 text-sky-700 rounded-lg border border-sky-100 focus:outline-none focus:ring-1 focus:ring-sky-400 w-20 text-center"
+                                placeholder="時間"
+                              />
+
+                              <a
+                                href={getNaverMapUrl(spot.searchName || spot.name)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-lg font-bold text-slate-800 hover:text-sky-500 transition-colors flex items-center gap-1.5 group/link"
+                                title="於 Naver Map 開啟"
+                              >
+                                {spot.name}
+                                <ExternalLink className="w-4 h-4 text-slate-400 group-hover/link:text-sky-500 transition-colors" />
+                              </a>
+                            </div>
+
+                            {/* 備註欄位 */}
+                            <div className="bg-sky-50/50 p-3 rounded-xl border border-sky-100/70">
+                              <label className="block text-[11px] font-bold text-sky-800 mb-1">
+                                📝 行程備註 / 提醒事項：
+                              </label>
+                              <input
+                                type="text"
+                                value={spot.note || spot.desc || ''}
+                                onChange={(e) => {
+                                  const newNote = e.target.value;
+                                  const updatedSpots = [...currentDay.spots];
+                                  updatedSpots[idx].note = newNote;
+                                  setDays(
+                                    days.map((d) =>
+                                      d.id === selectedDayId
+                                        ? { ...d, spots: updatedSpots }
+                                        : d
+                                    )
+                                  );
+                                }}
+                                className="text-sm text-slate-700 bg-white px-3 py-1.5 rounded-lg border border-sky-100 focus:border-sky-300 focus:outline-none w-full"
+                                placeholder="填寫此處的備註（如：預約號碼、必點美食、交通方式...）"
+                              />
+                            </div>
+
+                            <div>
+                              <a
+                                href={getNaverMapUrl(spot.searchName || spot.name)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#03C75A] hover:bg-[#02b350] text-white font-semibold text-xs rounded-lg transition shadow-sm active:scale-95"
+                              >
+                                <Navigation className="w-3.5 h-3.5 fill-current" />
+                                開啟 Naver Map 地圖導航
+                              </a>
+                            </div>
+                          </div>
+
+                          <div className="flex md:flex-col items-center justify-end gap-1 w-full md:w-auto pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                            <button
+                              onClick={() => handleMoveSpot(idx, -1)}
+                              disabled={idx === 0}
+                              className="p-1.5 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-lg disabled:opacity-30"
+                              title="往上移"
+                            >
+                              <MoveUp className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleMoveSpot(idx, 1)}
+                              disabled={idx === currentDay.spots.length - 1}
+                              className="p-1.5 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-lg disabled:opacity-30"
+                              title="往下移"
+                            >
+                              <MoveDown className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleRemoveSpot(idx)}
+                              className="p-1.5 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                              title="刪除地點"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== 頁面 2：地圖導覽 ==================== */}
+        {activeMainTab === 'map' && (
+          <div className="space-y-4">
+            <div className="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                  <Compass className="w-5 h-5 text-sky-500" /> 大邱 & 釜山 雙城互動地圖
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  點擊地圖標記可檢視地點簡介，並快速前往 Naver Map 導航。
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 text-xs font-semibold">
+                <span className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-700 rounded-full border border-blue-100">
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-400"></span> 大邱地點
+                </span>
+                <span className="flex items-center gap-1.5 px-3 py-1 bg-sky-50 text-sky-700 rounded-full border border-sky-100">
+                  <span className="w-2.5 h-2.5 rounded-full bg-sky-400"></span> 釜山地點
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl border border-sky-100 overflow-hidden shadow-sm h-[580px] relative">
+              <div ref={mapContainerRef} className="w-full h-full z-0"></div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== 頁面 3：記帳助手 ==================== */}
+        {activeMainTab === 'expenses' && (
+          <div className="space-y-6">
+            {/* 即時匯率換算設定 */}
+            <div className="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-4 bg-sky-400 rounded-full"></span>
+                <h3 className="font-bold text-slate-800 text-sm">即時匯率基準 (可自由修改)</h3>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
+                <div className="flex items-center gap-1.5 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-100">
+                  <span>1 TWD ≈</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={rateTwdToKrw}
+                    onChange={(e) => setRateTwdToKrw(parseFloat(e.target.value) || 1)}
+                    className="w-16 bg-white border border-sky-200 rounded px-1.5 py-0.5 text-center font-bold text-sky-700 focus:outline-none"
+                  />
+                  <span>KRW</span>
+                </div>
+
+                <div className="flex items-center gap-1.5 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-100">
+                  <span>1 HKD ≈</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={rateHkdToKrw}
+                    onChange={(e) => setRateHkdToKrw(parseFloat(e.target.value) || 1)}
+                    className="w-16 bg-white border border-sky-200 rounded px-1.5 py-0.5 text-center font-bold text-sky-700 focus:outline-none"
+                  />
+                  <span>KRW</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 新增款項表單 */}
+            <div className="bg-white p-6 rounded-3xl border border-sky-100 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-sky-500" /> 新增消費款項
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsAddingCat(!isAddingCat)}
+                  className="text-xs text-sky-600 hover:text-sky-800 font-semibold"
+                >
+                  {isAddingCat ? '✕ 取消自訂類別' : '+ 自訂款項分類'}
+                </button>
+              </div>
+
+              {/* 自訂類別面板 */}
+              {isAddingCat && (
+                <form onSubmit={handleAddCustomCategory} className="bg-sky-50/60 p-3.5 rounded-2xl border border-sky-100 flex flex-wrap gap-2 items-center">
+                  <input
+                    type="text"
+                    placeholder="圖示 (如 🎁)"
+                    value={customCatEmoji}
+                    onChange={(e) => setCustomCatEmoji(e.target.value)}
+                    className="w-16 px-2.5 py-1.5 bg-white border border-sky-200 rounded-xl text-center text-sm"
+                  />
+                  <input
+                    type="text"
+                    placeholder="類別名稱 (如：伴手禮)"
+                    value={customCatName}
+                    onChange={(e) => setCustomCatName(e.target.value)}
+                    className="flex-1 min-w-[140px] px-3 py-1.5 bg-white border border-sky-200 rounded-xl text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-sky-500 text-white rounded-xl text-xs font-semibold hover:bg-sky-600"
+                  >
+                    儲存分類
+                  </button>
+                </form>
+              )}
+
+              {/* 類別選擇按鈕 */}
+              <div className="flex flex-wrap gap-2">
+                {categories.map((c) => {
+                  const isSelected = newExpense.category === c.name;
+                  return (
+                    <button
+                      key={c.name}
+                      type="button"
+                      onClick={() => setNewExpense({ ...newExpense, category: c.name, categoryEmoji: c.emoji })}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                        isSelected
+                          ? 'bg-sky-500 text-white shadow-sm'
+                          : 'bg-slate-100 text-slate-600 hover:bg-sky-50'
+                      }`}
+                    >
+                      <span>{c.emoji}</span>
+                      <span>{c.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 輸入項目主表單 */}
+              <form onSubmit={handleAddExpense} className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-1">
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">項目名稱</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="如：橋村炸雞、Olive Young"
+                      value={newExpense.title}
+                      onChange={(e) => setNewExpense({ ...newExpense, title: e.target.value })}
+                      className="w-full px-3 py-2 border border-sky-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-300"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-1">
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">輸入幣別</label>
+                    <select
+                      value={newExpense.inputCurrency}
+                      onChange={(e) => setNewExpense({ ...newExpense, inputCurrency: e.target.value })}
+                      className="w-full px-3 py-2 border border-sky-100 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-300"
+                    >
+                      <option value="KRW">韓元 (KRW ₩)</option>
+                      <option value="TWD">新台幣 (TWD NT$)</option>
+                      <option value="HKD">港幣 (HKD HK$)</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-1">
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">金額</label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      placeholder="輸入金額"
+                      value={newExpense.inputAmount}
+                      onChange={(e) => setNewExpense({ ...newExpense, inputAmount: e.target.value })}
+                      className="w-full px-3 py-2 border border-sky-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-300"
+                    />
+                  </div>
+                </div>
+
+                {/* 備註欄位 */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">備註說明 (可選)</label>
+                  <input
+                    type="text"
+                    placeholder="如：退稅退了 2,000 韓元、兩人平分..."
+                    value={newExpense.note}
+                    onChange={(e) => setNewExpense({ ...newExpense, note: e.target.value })}
+                    className="w-full px-3 py-2 border border-sky-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-300"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 bg-sky-400 hover:bg-sky-500 text-white font-bold text-sm rounded-xl transition shadow-sm"
+                >
+                  ＋ 加入此筆消費
+                </button>
+              </form>
+            </div>
+
+            {/* 消費明細列表 (無圖表、乾淨簡潔) */}
+            <div className="bg-white p-6 rounded-3xl border border-sky-100 shadow-sm space-y-4">
+              <h3 className="font-bold text-slate-800 text-base">消費明細記錄</h3>
+
+              {expenses.length === 0 ? (
+                <div className="text-center py-12 text-slate-400 text-sm">
+                  目前尚未記錄任何消費款項
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {expenses.map((item) => {
+                    const twdVal = Math.round(item.krw / rateTwdToKrw);
+                    const hkdVal = (item.krw / rateHkdToKrw).toFixed(1);
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-4 rounded-2xl border border-sky-100/80 bg-sky-50/20 hover:bg-sky-50/50 transition flex flex-col md:flex-row md:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-base">{item.categoryEmoji}</span>
+                            <span className="font-bold text-slate-800">{item.title}</span>
+                            <span className="px-2 py-0.5 bg-sky-100 text-sky-800 text-[10px] font-bold rounded">
+                              {item.category}
+                            </span>
+                          </div>
+
+                          {/* 備註欄位 */}
+                          <div className="text-xs text-slate-500">
+                            📝 {item.note || '無備註'}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between md:justify-end gap-4 border-t md:border-t-0 pt-2 md:pt-0 border-sky-100">
+                          <div className="text-right">
+                            <div className="text-base font-black text-slate-800">
+                              ₩ {item.krw.toLocaleString()}
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              約 NT$ {twdVal.toLocaleString()} • HK$ {hkdVal}
+                            </div>
+                          </div>
+
+                          <button
+                            onClick={() => handleDeleteExpense(item.id)}
+                            className="p-1.5 text-slate-300 hover:text-rose-500 rounded-lg transition"
+                            title="刪除款項"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== 頁面 4：行李清單 ==================== */}
+        {activeMainTab === 'packing' && (
+          <div className="space-y-6">
+            <div className="bg-gradient-to-r from-sky-300 to-blue-200 rounded-3xl p-6 text-slate-800 shadow-sm border border-sky-100 relative overflow-hidden">
+              <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div>
+                  <span className="px-3 py-1 bg-white/70 backdrop-blur rounded-full text-xs font-bold text-sky-800">
+                    Luggage Checklist
+                  </span>
+                  <h2 className="text-2xl font-bold mt-2 text-slate-900">韓國行前物品準備度</h2>
+                  <p className="text-slate-600 text-sm mt-1 font-medium">
+                    點擊列表按鈕進行勾選，確認重要物品隨身攜帶！
+                  </p>
+                </div>
+
+                <div className="bg-white/90 backdrop-blur border border-sky-100 p-4 rounded-2xl min-w-[220px] shadow-sm">
+                  <div className="flex items-center justify-between text-sm font-semibold mb-2">
+                    <span className="text-slate-700">準備進度</span>
+                    <span className="text-sky-600 font-bold">
+                      {packingItems.length > 0
+                        ? Math.round((packingItems.filter((i) => i.checked).length / packingItems.length) * 100)
+                        : 0}%
+                    </span>
+                  </div>
+                  <div className="w-full bg-sky-100 rounded-full h-3 overflow-hidden">
+                    <div
+                      className="bg-sky-400 h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${
+                          packingItems.length > 0
+                            ? Math.round((packingItems.filter((i) => i.checked).length / packingItems.length) * 100)
+                            : 0
+                        }%`
+                      }}
+                    ></div>
+                  </div>
+                  <p className="text-xs text-right text-slate-500 mt-1">
+                    已勾選 {packingItems.filter((i) => i.checked).length} / {packingItems.length} 項
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleAddPackItem}
+              className="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex flex-col sm:flex-row gap-3"
+            >
+              <select
+                value={newPackCategory}
+                onChange={(e) => setNewPackCategory(e.target.value)}
+                className="px-3 py-2 bg-sky-50/50 border border-sky-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-300"
+              >
+                <option value="必備證件與財物">必備證件與財物</option>
+                <option value="3C 與電子用品">3C 與電子用品</option>
+                <option value="衣物與個人穿搭">衣物與個人穿搭</option>
+                <option value="藥品與保養清潔">藥品與保養清潔</option>
+                <option value="隨身雜物">隨身雜物</option>
+              </select>
+
+              <input
+                type="text"
+                value={newPackItem}
+                onChange={(e) => setNewPackItem(e.target.value)}
+                placeholder="新增個人攜帶物品 (如：轉接頭、雨傘...)"
+                className="flex-1 px-4 py-2 border border-sky-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-300"
+              />
+
+              <button
+                type="submit"
+                className="px-5 py-2 bg-sky-400 hover:bg-sky-500 text-white font-medium text-sm rounded-xl transition flex items-center justify-center gap-1 shrink-0"
+              >
+                <Plus className="w-4 h-4" /> 新增物品
+              </button>
+            </form>
+
+            {['必備證件與財物', '3C 與電子用品', '衣物與個人穿搭', '藥品與保養清潔', '隨身雜物'].map(
+              (cat) => {
+                const catItems = packingItems.filter((i) => i.category === cat);
+                if (catItems.length === 0) return null;
+
+                return (
+                  <div key={cat} className="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm">
+                    <h3 className="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                      <span className="w-2 h-4 bg-sky-400 rounded-full"></span>
+                      {cat}
+                    </h3>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {catItems.map((item) => (
+                        <div
+                          key={item.id}
+                          onClick={() => togglePackingCheck(item.id)}
+                          className={`cursor-pointer p-3.5 rounded-xl border transition-all duration-200 flex items-center justify-between gap-3 select-none ${
+                            item.checked
+                              ? 'bg-sky-50/80 border-sky-200 text-slate-400'
+                              : 'bg-slate-50/70 border-slate-100 text-slate-700 hover:bg-sky-50/30'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            {item.checked ? (
+                              <CheckSquare className="w-5 h-5 text-sky-500 shrink-0" />
+                            ) : (
+                              <Square className="w-5 h-5 text-slate-300 shrink-0" />
+                            )}
+                            <span
+                              className={`text-sm font-medium ${
+                                item.checked ? 'line-through text-slate-400' : ''
+                              }`}
+                            >
+                              {item.name}
+                            </span>
+                          </div>
+
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeletePackItem(item.id);
+                            }}
+                            className="p-1 text-slate-300 hover:text-rose-500 rounded transition"
+                            title="刪除項目"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* ==================== Modal: 新增地點 ==================== */}
+      {isAddSpotModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl border border-sky-100">
+            <div className="flex items-center justify-between pb-4 border-b border-sky-100 mb-5">
+              <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-sky-500" /> 為 Day {selectedDayId} 新增地點
+              </h3>
+              <button
+                onClick={() => setIsAddSpotModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mb-6">
+              <h4 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-1.5">
+                <Compass className="w-4 h-4 text-sky-500" /> 快速選擇精選地點 (一鍵加入)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {PRESET_SPOTS.map((preset) => {
+                  const isBusan = preset.city === '釜山';
+
+                  return (
+                    <div
+                      key={preset.id}
+                      onClick={() => handleAddPresetSpot(preset)}
+                      className="group cursor-pointer p-3 border border-slate-100 rounded-xl hover:border-sky-300 hover:bg-sky-50/50 transition-all flex items-center justify-between"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
+                            isBusan ? 'bg-sky-100 text-sky-700' : 'bg-blue-100 text-blue-700'
+                          }`}
+                        >
+                          {preset.city}
+                        </span>
+                        <span className="text-sm font-bold text-slate-800 truncate group-hover:text-sky-600">
+                          {preset.name}
+                        </span>
+                      </div>
+                      <Plus className="w-4 h-4 text-slate-300 group-hover:text-sky-500 shrink-0" />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="border-t border-sky-100 pt-5">
+              <h4 className="text-sm font-bold text-slate-700 mb-3">或手動輸入自訂地點：</h4>
+              <form onSubmit={handleAddCustomSpotSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">城市地區</label>
+                    <select
+                      value={customSpot.city}
+                      onChange={(e) => setCustomSpot({ ...customSpot, city: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-sky-300 focus:outline-none"
+                    >
+                      <option value="釜山">釜山</option>
+                      <option value="大邱">大邱</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">地點類別</label>
+                    <input
+                      type="text"
+                      value={customSpot.category}
+                      onChange={(e) => setCustomSpot({ ...customSpot, category: e.target.value })}
+                      placeholder="如：美景 / 餐廳 / 購物"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-sky-300 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">預計時間</label>
+                    <input
+                      type="text"
+                      value={customSpot.time}
+                      onChange={(e) => setCustomSpot({ ...customSpot, time: e.target.value })}
+                      placeholder="如 14:00"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-sky-300 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      地點名稱 (將作為 Naver Map 搜尋連結)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={customSpot.name}
+                      onChange={(e) => setCustomSpot({ ...customSpot, name: e.target.value })}
+                      placeholder="如：Spa Land 新世界汗蒸幕"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-sky-300 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">地點備註說明</label>
+                  <input
+                    type="text"
+                    value={customSpot.note}
+                    onChange={(e) => setCustomSpot({ ...customSpot, note: e.target.value })}
+                    placeholder="如：門票預先購買、記得攜帶毛巾..."
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-sky-300 focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddSpotModalOpen(false)}
+                    className="px-4 py-2 border border-slate-200 rounded-xl text-slate-600 text-sm hover:bg-slate-50"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 bg-sky-400 text-white rounded-xl text-sm font-semibold hover:bg-sky-500 shadow-sm"
+                  >
+                    確認新增地點
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 頁尾 */}
+      <footer className="bg-slate-800 text-slate-400 py-6 text-center text-xs">
+        <p className="flex items-center justify-center gap-1">
+          <span>大邱 X 釜山 雙人遊</span> • <span>整合實時天氣、Naver Map 導航、即時記帳與 JSON 備份</span>
+        </p>
+      </footer>
+    </div>
+  );
+}
